@@ -1,0 +1,168 @@
+@{
+    ViewData["Title"] = "Supervisor Dashboard";
+    Layout = "_Layout_Supervisor";
+}
+
+<style>
+    /* --- COLOR PALETTE --- */
+    :root {
+        --primary-color: #007bff;
+        --primary-dark: #0056b3;
+        --background-light: #f8f9fa;
+        --card-bg: #ffffff;
+        --text-color: #212529;
+        --border-color: #dee2e6;
+    }
+
+    body {
+        background-color: var(--background-light);
+        color: var(--text-color);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    /* --- NOTIFICATION CARD --- */
+    .notification-card {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--card-bg);
+        padding: 1.5rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        border-left: 5px solid var(--primary-color);
+        margin-bottom: 2rem;
+    }
+    .notification-title {
+        color: var(--primary-color);
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        font-size: 1rem;
+    }
+
+    /* --- STAT CARDS --- */
+    .stat-card {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--card-bg);
+        padding: 1.5rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        transition: transform 0.2s, box-shadow 0.2s;
+        height: 100%;
+        border-left: 5px solid var(--primary-color);
+    }
+    
+    .stat-card:hover { 
+        transform: translateY(-3px);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .stat-icon {
+        font-size: 2.2rem;
+        color: #e9ecef;
+        float: right;
+    }
+
+    .stat-label {
+        color: #6c757d;
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: var(--text-color);
+        margin: 0;
+    }
+
+    /* --- TABLE STYLES --- */
+    .table-card {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        background: var(--card-bg);
+        margin-bottom: 3rem;
+        overflow: hidden;
+    }
+    .table-header {
+        background-color: #fff;
+        border-bottom: 1px solid var(--border-color);
+        padding: 1.2rem 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .status-badge {
+        padding: 0.4em 0.8em;
+        border-radius: 50px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    .status-warning { background-color: #fff3cd; color: #856404; }
+    .status-success { background-color: #d1fae5; color: #065f46; }
+    
+    .btn-primary-custom {
+        background-color: var(--primary-color);
+        border: none;
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        font-weight: 600;
+    }
+    .btn-primary-custom:hover {
+        background-color: var(--primary-dark);
+        color: white;
+    }
+</style>
+
+<div class="container-fluid pt-2">
+    
+    <div class="mb-4">
+        <p class="text-muted lead mb-0">Welcome Back, <span class="fw-bold text-dark">@User.Identity?.Name</span></p>
+    </div>
+
+    <div class="notification-card">
+        <div class="notification-title">Notifications</div>
+        <p class="text-muted mb-0">
+            You have <strong>@ViewBag.PendingProposals</strong> proposal(s) waiting for your review.
+        </p>
+    </div>
+
+    <div class="row g-4 mb-4">
+        
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-users"></i></div>
+                <div class="stat-label">Active Groups</div>
+                <div class="stat-value">@ViewBag.ActiveGroups</div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card" style="border-left-color: #ffc107;">
+                <div class="stat-icon"><i class="fas fa-file-invoice text-warning"></i></div>
+                <div class="stat-label">Pending Review</div>
+                <div class="stat-value">@ViewBag.PendingProposals</div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card" style="border-left-color: #28a745;">
+                <div class="stat-icon"><i class="fas fa-check-circle text-success"></i></div>
+                <div class="stat-label">Projects Approved</div>
+                <div class="stat-value">@ViewBag.ActiveGroups</div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card" style="border-left-color: #dc3545;">
+                <div class="stat-icon"><i class="fas fa-calendar-alt text-danger"></i></div>
+                <div class="stat-label">Upcoming Meetings</div>
+                <div class="stat-value">@ViewBag.UpcomingMeetings</div>
+            </div>
+        </div>
+    </div>
+
+    </div>

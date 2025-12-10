@@ -1,0 +1,347 @@
+@model FYP_Group_Project.Models.SupervisorApplicationViewModel
+@inject FYP_Group_Project.Services.S3Service S3Service 
+
+@{
+    Layout = "_Layout_Student";
+    ViewData["Title"] = "Group & Supervisor";
+    var group = ViewBag.Group as FYP_Group_Project.Models.ProjectGroup;
+    var currentUserId = (int)ViewBag.CurrentUserId;
+    
+    // Timeline Settings - Cast the full list for dynamic names
+    var stages = ViewBag.Stages as List<FYP_Group_Project.Models.StageSetting>;
+    
+    // Helper vars for individual stage settings (deadlines, active status)
+    var proposalStage = ViewBag.ProposalStage as FYP_Group_Project.Models.StageSetting;
+    var srsStage = ViewBag.SrsStage as FYP_Group_Project.Models.StageSetting;
+    var defenseStage = ViewBag.DefenseStage as FYP_Group_Project.Models.StageSetting;
+    var thesisStage = ViewBag.ThesisStage as FYP_Group_Project.Models.StageSetting;
+    
+    bool isLeader = false;
+    if (group != null)
+    {
+        var myMem = group.GroupMembers.FirstOrDefault(m => m.StudentId == currentUserId);
+        if (myMem != null && myMem.IsLeader) isLeader = true;
+    }
+}
+
+<div class="container-fluid p-4">
+
+    @if (TempData["SuccessMessage"] != null) {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="fas fa-check-circle me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null) {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-triangle me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (group == null)
+    {
+        <div class="text-center mb-5">
+            <h2 class="fw-bold text-gray-800">Create or Join a Group</h2>
+            <p class="text-muted">Form a group (1-3 members) to proceed.</p>
+        </div>
+
+        <div class="row justify-content-center g-4">
+            <div class="col-md-5 col-lg-4">
+                <div class="card h-100 shadow-sm border-0 text-center">
+                    <div class="card-body p-5">
+                        <div class="mb-4 text-primary"><i class="fas fa-plus-circle fa-4x"></i></div>
+                        <h4>Create New Group</h4>
+                        <form asp-action="CreateGroup" method="post">
+                            <button type="submit" class="btn btn-primary w-100 py-2 fw-bold mt-3">Create Group</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-5 col-lg-4">
+                <div class="card h-100 shadow-sm border-0 text-center">
+                    <div class="card-body p-5">
+                        <div class="mb-4 text-success"><i class="fas fa-users fa-4x"></i></div>
+                        <h4>Join Group</h4>
+                        <form asp-action="JoinGroup" method="post">
+                            <div class="input-group mt-3">
+                                <input type="text" name="groupCode" class="form-control text-center fw-bold text-uppercase" placeholder="CODE" required maxlength="6">
+                                <button class="btn btn-success" type="submit">Join</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm border-0 mb-4 bg-primary text-white">
+            <div class="card-body d-flex justify-content-between align-items-center p-4">
+                <div>
+                    <h5 class="mb-1 text-white-50">Group Code</h5>
+                    <h2 class="fw-bold mb-0 display-6">@group.GroupCode</h2>
+                </div>
+                <div class="text-end">
+                    @if(group.IsLocked) { <span class="badge bg-warning text-dark mb-2"><i class="fas fa-lock"></i> LOCKED</span> }
+                    else { <span class="badge bg-success mb-2"><i class="fas fa-lock-open"></i> OPEN</span> }
+                    <p class="mb-0 fw-bold">Stage: @group.CurrentStage</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3"><h6 class="m-0 fw-bold text-primary">Group Members</h6></div>
+                    <ul class="list-group list-group-flush">
+                        @foreach (var member in group.GroupMembers)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <span class="fw-bold d-block">@member.Student.FullName</span>
+                                    <small class="text-muted">@member.Student.RollNo</small>
+                                </div>
+                                <div>
+                                    @if (member.IsLeader) { <span class="badge bg-primary me-1">Leader</span> }
+                                    
+                                    @if(!group.IsLocked && member.StudentId == currentUserId) {
+                                        <form asp-action="LeaveGroup" method="post" class="d-inline">
+                                            <input type="hidden" name="groupId" value="@group.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Leave Group"><i class="fas fa-sign-out-alt"></i></button>
+                                        </form>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                    
+                    @if(!group.IsLocked && isLeader) {
+                        <div class="card-footer bg-white text-center p-3">
+                            <form asp-action="LockGroup" method="post">
+                                <input type="hidden" name="groupId" value="@group.Id" />
+                                <button type="submit" class="btn btn-warning w-100 fw-bold text-dark">
+                                    <i class="fas fa-lock me-2"></i> Lock Group & Finalize
+                                </button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                
+                @* ================================================================= *@
+                @* PHASE 1: PROPOSAL *@
+                @* ================================================================= *@
+                @if (group.CurrentStage == "1_Proposal")
+                {
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-white py-3">
+                            <h6 class="m-0 fw-bold text-primary">
+                                Phase 1: @(stages != null && stages.Count > 0 ? stages[0].StageName : "Proposal Submission")
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            
+                            @if (proposalStage == null || !proposalStage.IsActive)
+                            {
+                                <div class="text-center py-5 text-muted">
+                                    <i class="fas fa-door-closed fa-3x mb-3 opacity-25"></i>
+                                    <h5>Submissions Closed</h5>
+                                    <p>The Coordinator has not opened this phase yet.</p>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="alert alert-info d-flex justify-content-between align-items-center mb-4">
+                                    <div><strong>Deadline:</strong> @(proposalStage.Deadline?.ToString("dd MMM yyyy") ?? "TBA")</div>
+                                    @if(!string.IsNullOrEmpty(proposalStage.TemplateUrl)) {
+                                        <a href="@S3Service.GetPresignedUrl(proposalStage.TemplateUrl)" target="_blank" class="btn btn-sm btn-light fw-bold"><i class="fas fa-download me-1"></i> Template</a>
+                                    }
+                                </div>
+
+                                @if (!group.IsLocked) {
+                                    <div class="text-center py-4 text-danger"><h5>Please Lock Group First</h5></div>
+                                }
+                                else if (group.Status == "Revision Required") {
+                                    <div class="alert alert-warning border-start border-warning border-4 mb-4">
+                                        <h5 class="alert-heading fw-bold">Revision Requested</h5>
+                                        <p class="mb-0"><strong>Remarks:</strong> "@group.SupervisorRemarks"</p>
+                                    </div>
+                                    <form asp-action="SelectSupervisor" method="post" enctype="multipart/form-data">
+                                        <div class="row g-3">
+                                            <div class="col-12"><label class="fw-bold">Title</label><input asp-for="Title" class="form-control" value="@group.ProjectTitle" required /></div>
+                                            <div class="col-6"><label class="fw-bold">Domain</label><input asp-for="Domain" class="form-control" value="@group.ProjectDomain" required /></div>
+                                            <div class="col-6"><label class="fw-bold">Framework</label><input asp-for="Framework" class="form-control" value="@group.ProjectFramework" required /></div>
+                                            <input type="hidden" asp-for="SupervisorId" value="@group.SupervisorId" />
+                                            <div class="col-12"><label class="fw-bold">Revised Proposal (PDF)</label><input asp-for="ProposalDocument" type="file" class="form-control" accept=".pdf" required /></div>
+                                            <div class="col-12 text-end mt-2"><button type="submit" class="btn btn-warning fw-bold px-4">Resubmit</button></div>
+                                        </div>
+                                    </form>
+                                }
+                                else if (group.Status == "Pending Review") {
+                                    <div class="alert alert-info text-center"><h5>Proposal Submitted. Waiting for Approval.</h5></div>
+                                }
+                                else {
+                                    <form asp-action="SelectSupervisor" method="post" enctype="multipart/form-data">
+                                        <div class="row g-3">
+                                            <div class="col-12"><label class="fw-bold">Title</label><input asp-for="Title" class="form-control" required /></div>
+                                            <div class="col-6"><label class="fw-bold">Domain</label><input asp-for="Domain" class="form-control" required /></div>
+                                            <div class="col-6"><label class="fw-bold">Framework</label><input asp-for="Framework" class="form-control" required /></div>
+                                            <div class="col-12">
+                                                <label class="fw-bold">Select Supervisor</label>
+                                                <select asp-for="SupervisorId" class="form-select" required>
+                                                    <option value="">-- Choose --</option>
+                                                    @if (ViewBag.Supervisors != null) { foreach (var s in ViewBag.Supervisors) { <option value="@s.Id">@s.FullName</option> } }
+                                                </select>
+                                            </div>
+                                            <div class="col-12"><label class="fw-bold">Proposal (PDF)</label><input asp-for="ProposalDocument" type="file" class="form-control" accept=".pdf" required /></div>
+                                            <div class="col-12 text-end mt-3"><button type="submit" class="btn btn-primary px-4 fw-bold">Submit Application</button></div>
+                                        </div>
+                                    </form>
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+
+                @* ================================================================= *@
+                @* PHASE 2: SRS *@
+                @* ================================================================= *@
+                else if (group.CurrentStage == "2_SRS")
+                {
+                    <div class="card shadow-sm border-0 border-top border-info border-4">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="m-0 fw-bold text-info">
+                                Phase 2: @(stages != null && stages.Count > 1 ? stages[1].StageName : "SRS Submission")
+                            </h6>
+                            @if(srsStage != null && srsStage.IsActive) { <span class="badge bg-success">OPEN</span> } else { <span class="badge bg-danger">CLOSED</span> }
+                        </div>
+                        <div class="card-body">
+                            @if (srsStage == null || !srsStage.IsActive) {
+                                <div class="text-center py-5 text-muted"><h5>Phase Locked by Coordinator</h5></div>
+                            }
+                            else {
+                                <div class="alert alert-info d-flex justify-content-between align-items-center mb-4">
+                                    <div><strong>Deadline:</strong> @(srsStage.Deadline?.ToString("dd MMM yyyy") ?? "TBA")</div>
+                                    @if(!string.IsNullOrEmpty(srsStage.TemplateUrl)) {
+                                        <a href="@S3Service.GetPresignedUrl(srsStage.TemplateUrl)" target="_blank" class="btn btn-sm btn-light fw-bold"><i class="fas fa-download me-1"></i> Template</a>
+                                    }
+                                </div>
+
+                                @if (group.StatusSRS == "Pending Review") {
+                                    <div class="text-center py-4 bg-light rounded"><i class="fas fa-check-circle text-success fa-2x mb-2"></i><h5>SRS Submitted</h5><p class="text-muted mb-0">Under Review</p></div>
+                                } 
+                                else if (group.StatusSRS == "Approved") {
+                                    <div class="text-center py-4 bg-light rounded border border-success">
+                                        <i class="fas fa-check-circle text-success fa-3x mb-3"></i>
+                                        <h4 class="text-success">SRS Approved!</h4>
+                                        <p class="text-muted">Please refresh the page to proceed to the next stage.</p>
+                                    </div>
+                                } 
+                                else {
+                                    <form asp-action="SubmitSRS" method="post" enctype="multipart/form-data">
+                                        <div class="mb-3"><label class="fw-bold">Upload SRS Document (PDF)</label><input type="file" name="srsDocument" class="form-control" accept=".pdf" required /></div>
+                                        <button type="submit" class="btn btn-info text-white fw-bold w-100">Submit SRS</button>
+                                    </form>
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+
+                @* ================================================================= *@
+                @* PHASE 3: DEFENSE / MID TERM *@
+                @* ================================================================= *@
+                else if (group.CurrentStage == "3_SDS")
+                {
+                    <div class="card shadow-sm border-0 border-top border-warning border-4">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="m-0 fw-bold text-warning">
+                                Phase 3: @(stages != null && stages.Count > 2 ? stages[2].StageName : "Defense / Presentation")
+                            </h6>
+                            @if(defenseStage != null && defenseStage.IsActive) { <span class="badge bg-success">OPEN</span> } else { <span class="badge bg-danger">CLOSED</span> }
+                        </div>
+                        <div class="card-body">
+                            @if (defenseStage == null || !defenseStage.IsActive) {
+                                <div class="text-center py-5 text-muted"><h5>Phase Locked by Coordinator</h5></div>
+                            }
+                            else {
+                                <div class="alert alert-warning text-dark d-flex justify-content-between align-items-center mb-4">
+                                    <div><strong>Deadline:</strong> @(defenseStage.Deadline?.ToString("dd MMM yyyy") ?? "TBA")</div>
+                                    @if(!string.IsNullOrEmpty(defenseStage.TemplateUrl)) {
+                                        <a href="@S3Service.GetPresignedUrl(defenseStage.TemplateUrl)" target="_blank" class="btn btn-sm btn-light fw-bold"><i class="fas fa-download me-1"></i> Template</a>
+                                    }
+                                </div>
+
+                                @if (group.StatusDefense == "Pending Review") {
+                                    <div class="text-center py-4 bg-light rounded"><i class="fas fa-check-circle text-success fa-2x mb-2"></i><h5>Presentation Submitted</h5></div>
+                                } 
+                                else if (group.StatusDefense == "Approved") {
+                                    <div class="text-center py-4 bg-light rounded border border-success">
+                                        <i class="fas fa-check-circle text-success fa-3x mb-3"></i>
+                                        <h4 class="text-success">Defense Approved!</h4>
+                                        <p class="text-muted">Moving to next stage...</p>
+                                    </div>
+                                }
+                                else {
+                                    <form asp-action="SubmitDefense" method="post" enctype="multipart/form-data">
+                                        <div class="mb-3"><label class="fw-bold">Upload Presentation (PPT/PDF)</label><input type="file" name="defenseDocument" class="form-control" accept=".pptx,.pdf" required /></div>
+                                        <button type="submit" class="btn btn-warning text-dark fw-bold w-100">Submit Presentation</button>
+                                    </form>
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+
+                @* ================================================================= *@
+                @* PHASE 4: THESIS / FINAL *@
+                @* ================================================================= *@
+                else if (group.CurrentStage == "4_Final_Dev" || group.CurrentStage == "5_Completed")
+                {
+                    <div class="card shadow-sm border-0 border-top border-success border-4">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="m-0 fw-bold text-success">
+                                Phase 4: @(stages != null && stages.Count > 3 ? stages[3].StageName : "Final Thesis")
+                            </h6>
+                            @if(thesisStage != null && thesisStage.IsActive) { <span class="badge bg-success">OPEN</span> } else { <span class="badge bg-danger">CLOSED</span> }
+                        </div>
+                        <div class="card-body">
+                            @if (thesisStage == null || !thesisStage.IsActive) {
+                                <div class="text-center py-5 text-muted"><h5>Phase Locked by Coordinator</h5></div>
+                            }
+                            else {
+                                <div class="alert alert-success d-flex justify-content-between align-items-center mb-4">
+                                    <div><strong>Deadline:</strong> @(thesisStage.Deadline?.ToString("dd MMM yyyy") ?? "TBA")</div>
+                                    @if(!string.IsNullOrEmpty(thesisStage.TemplateUrl)) {
+                                        <a href="@S3Service.GetPresignedUrl(thesisStage.TemplateUrl)" target="_blank" class="btn btn-sm btn-light fw-bold"><i class="fas fa-download me-1"></i> Template</a>
+                                    }
+                                </div>
+
+                                @if (group.StatusThesis == "Pending Review") {
+                                    <div class="text-center py-4 bg-light rounded"><i class="fas fa-check-circle text-success fa-2x mb-2"></i><h5>Thesis Submitted</h5></div>
+                                } 
+                                else if (group.StatusThesis == "Approved") {
+                                    <div class="text-center py-4 bg-light rounded border border-success">
+                                        <i class="fas fa-check-circle text-success fa-3x mb-3"></i>
+                                        <h4 class="text-success">Thesis Approved!</h4>
+                                        <p class="text-muted">You have completed all supervisor phases.</p>
+                                    </div>
+                                }
+                                else {
+                                    <form asp-action="SubmitThesis" method="post" enctype="multipart/form-data">
+                                        <div class="mb-3"><label class="fw-bold">Upload Final Thesis (PDF)</label><input type="file" name="thesisDocument" class="form-control" accept=".pdf" required /></div>
+                                        <button type="submit" class="btn btn-success fw-bold w-100">Submit Thesis</button>
+                                    </form>
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+
+            </div>
+        </div>
+    }
+</div>

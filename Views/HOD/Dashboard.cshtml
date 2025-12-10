@@ -1,0 +1,118 @@
+@model IEnumerable<FYP_Group_Project.Models.ProjectGroup>
+
+@{
+    ViewData["Title"] = "Result Approvals";
+    Layout = "_Layout_HOD";
+    
+    // Cast ViewBag data safely
+    var finalizedList = ViewBag.Finalized as IEnumerable<FYP_Group_Project.Models.ProjectGroup>;
+}
+
+<div class="container-fluid">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0"><i class="fas fa-hourglass-half"></i> Pending Result Approvals</h5>
+        </div>
+        <div class="card-body">
+            @if (Model != null && Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Group ID</th>
+                                <th>Title</th>
+                                <th>Students</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.GroupCode</td> <td>@item.ProjectTitle</td>
+                                    <td>
+                                        @foreach(var member in item.GroupMembers)
+                                        {
+                                            <div><small>@member.Student?.FullName (@member.Student?.RollNo)</small></div>
+                                        }
+                                    </td>
+                                    <td><span class="badge bg-info text-dark">@item.Status</span></td>
+                                    <td>
+                                        <form asp-action="ApproveAndSend" method="post">
+                                            <input type="hidden" name="projectId" value="@item.Id" />
+                                            <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Are you sure you want to finalize this result?');">
+                                                <i class="fas fa-paper-plane"></i> Approve & Send
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <p class="text-muted text-center py-3">No pending results received from Coordinator.</p>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0"><i class="fas fa-history"></i> Sent to Exam Centre</h5>
+        </div>
+        <div class="card-body">
+            @if (finalizedList != null && finalizedList.Any())
+            {
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Group ID</th>
+                            <th>Title</th>
+                            <th>Students</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in finalizedList)
+                        {
+                            <tr>
+                                <td>@item.Id</td>
+                                <td>@item.ProjectTitle</td>
+                                <td>
+                                     @foreach(var member in item.GroupMembers)
+                                     {
+                                         <span>@member.Student?.FullName</span><br/>
+                                     }
+                                </td>
+                                <td><span class="badge bg-secondary">Sent to Exam Centre</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <p class="text-muted">No history available.</p>
+            }
+        </div>
+    </div>
+</div>

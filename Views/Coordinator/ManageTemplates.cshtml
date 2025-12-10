@@ -1,0 +1,99 @@
+@model IEnumerable<FYP_Group_Project.Models.StageSetting>
+@inject FYP_Group_Project.Services.S3Service S3Service 
+
+@{
+    ViewData["Title"] = "Manage Templates & Timeline";
+    Layout = "_Layout_Coordinator";
+}
+
+<div class="container-fluid p-0">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800 fw-bold">Manage Templates</h1>
+            <p class="text-muted">Set deadlines, upload templates, and control stage access.</p>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null) {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="fas fa-check-circle me-2"></i> @TempData["SuccessMessage"] 
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null) {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-circle me-2"></i> @TempData["ErrorMessage"] 
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row">
+        @foreach (var stage in Model)
+        {
+            // Visual Styling based on Status
+            string statusBorder = stage.IsActive ? "border-left-success" : "border-left-secondary";
+            string statusBadge = stage.IsActive ? "bg-success" : "bg-secondary";
+            string statusText = stage.IsActive ? "Active & Open" : "Closed";
+
+            <div class="col-xl-6 col-lg-12 mb-4">
+                <div class="card shadow h-100 py-2 @statusBorder" style="border-left: 5px solid;">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center mb-3">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                    Stage Configuration
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">@stage.StageName Phase</div>
+                            </div>
+                            <div class="col-auto">
+                                <span class="badge @statusBadge text-white px-3 py-2">@statusText</span>
+                            </div>
+                        </div>
+
+                        <form asp-action="UpdateStage" method="post" enctype="multipart/form-data">
+                            <input type="hidden" name="id" value="@stage.Id" />
+
+                            <div class="form-check form-switch mb-3 p-3 bg-light rounded">
+                                <input class="form-check-input" type="checkbox" name="isActive" value="true" id="switch-@stage.Id" @(stage.IsActive ? "checked" : "")>
+                                <label class="form-check-label fw-bold ms-2" for="switch-@stage.Id">
+                                    Open for Student Submissions
+                                </label>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="small font-weight-bold text-muted">Submission Deadline</label>
+                                <input type="datetime-local" name="deadline" class="form-control" 
+                                       value="@(stage.Deadline?.ToString("yyyy-MM-ddTHH:mm"))" required />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="small font-weight-bold text-muted">Template File (PDF/Word)</label>
+                                <div class="input-group">
+                                    <input type="file" name="templateFile" class="form-control" accept=".pdf,.docx,.doc" />
+                                </div>
+                                
+                                @if (!string.IsNullOrEmpty(stage.TemplateUrl))
+                                {
+                                    <div class="mt-2">
+                                        <a href="@S3Service.GetPresignedUrl(stage.TemplateUrl)" target="_blank" class="small text-decoration-none">
+                                            <i class="fas fa-file-download text-success"></i> 
+                                            <span class="text-success fw-bold">Current Template Available</span>
+                                        </a>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <small class="text-danger d-block mt-1"><i class="fas fa-exclamation-triangle"></i> No template uploaded yet.</small>
+                                }
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 fw-bold">
+                                <i class="fas fa-save me-1"></i> Save Changes
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

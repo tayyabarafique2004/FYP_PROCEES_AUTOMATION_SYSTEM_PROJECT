@@ -1,0 +1,90 @@
+@model IEnumerable<FYP_Group_Project.Models.ProjectGroup>
+
+@{
+    ViewData["Title"] = "Assign Groups";
+    Layout = "_Layout_Coordinator";
+    
+    // These variables are populated in the CoordinatorController.AssignGroups action
+    var internalEvaluators = ViewBag.InternalEvaluators as List<FYP_Group_Project.Models.ApplicationUser>;
+    var externalEvaluators = ViewBag.ExternalEvaluators as List<FYP_Group_Project.Models.ApplicationUser>;
+}
+
+<div class="container-fluid p-0">
+    <h1 class="h3 mb-4 text-gray-800 fw-bold">Group Assignment</h1>
+    <p class="text-muted">Link approved projects to Internal and External Evaluators.</p>
+
+    @if (TempData["SuccessMessage"] != null) {
+        <div class="alert alert-success alert-dismissible fade show">@TempData["SuccessMessage"]<button class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["ErrorMessage"] != null) {
+        <div class="alert alert-danger alert-dismissible fade show">@TempData["ErrorMessage"]<button class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="text-center p-5 bg-white rounded shadow-sm">
+            <i class="fas fa-project-diagram fa-3x text-muted mb-3 opacity-50"></i>
+            <h5>No Approved Projects Found</h5>
+            <p class="text-muted">Only groups with approved proposals appear here for assignment.</p>
+        </div>
+    }
+    else
+    {
+        <div class="card shadow border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Group Code / Project</th>
+                                <th>Supervisor</th>
+                                <th>Current Internal Evaluator</th>
+                                <th>Current External Evaluator</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var project in Model)
+                            {
+                                <form asp-action="AssignEvaluator" method="post">
+                                    <input type="hidden" name="projectId" value="@project.Id" />
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold text-dark">@project.GroupCode</div>
+                                            <small class="text-muted">@project.ProjectTitle</small>
+                                        </td>
+                                        <td>@(project.Supervisor?.FullName ?? "N/A")</td>
+                                        <td>
+                                            <select name="internalId" class="form-select form-select-sm">
+                                                <option value="0">-- Select Internal --</option>
+                                                @foreach (var evaluator in internalEvaluators)
+                                                {
+                                                    // Checks if the current project is already assigned to this evaluator
+                                                    bool selected = project.InternalEvaluatorId == evaluator.Id;
+                                                    <option value="@evaluator.Id" selected="@selected">@evaluator.FullName</option>
+                                                }
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <select name="externalId" class="form-select form-select-sm">
+                                                <option value="0">-- Select External --</option>
+                                                @foreach (var evaluator in externalEvaluators)
+                                                {
+                                                    bool selected = project.ExternalEvaluatorId == evaluator.Id;
+                                                    <option value="@evaluator.Id" selected="@selected">@evaluator.FullName</option>
+                                                }
+                                            </select>
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="submit" class="btn btn-sm btn-primary">Assign</button>
+                                        </td>
+                                    </tr>
+                                </form>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>

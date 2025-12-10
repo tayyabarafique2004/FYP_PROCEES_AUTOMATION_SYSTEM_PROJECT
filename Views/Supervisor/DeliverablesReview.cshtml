@@ -1,0 +1,312 @@
+@using FYP_Group_Project.Models
+@model IEnumerable<FYP_Group_Project.Models.Deliverable>
+
+@{
+    ViewData["Title"] = "Deliverables Review";
+    Layout = "_Layout_Supervisor";
+
+    // --- NEW: Helper to map static codes (e.g. "SDS") to Dynamic DB Names (e.g. "Mid Term") ---
+    var stages = ViewBag.Stages as List<StageSetting>;
+
+    string GetDynamicName(string type)
+    {
+        if (stages == null || !stages.Any()) return type; // Fallback if DB is empty
+        if (string.IsNullOrEmpty(type)) return "Unknown";
+
+        string t = type.ToLower();
+
+        // Logic: Map standard internal codes to the dynamic Stage Name from DB
+        // Index 0 = Proposal, 1 = SRS, 2 = Defense/MidTerm, 3 = Thesis/Final
+        
+        if (t.Contains("proposal") && stages.Count > 0) return stages[0].StageName;
+        if (t.Contains("srs") && stages.Count > 1) return stages[1].StageName;
+        
+        // "SDS" or "Defense" usually maps to the 3rd stage (Index 2)
+        if ((t.Contains("sds") || t.Contains("defense") || t.Contains("presentation")) && stages.Count > 2) 
+            return stages[2].StageName;
+            
+        // "Thesis", "Code", or "Final" usually maps to the 4th stage (Index 3)
+        if ((t.Contains("thesis") || t.Contains("final") || t.Contains("dev") || t.Contains("code")) && stages.Count > 3) 
+            return stages[3].StageName;
+
+        return type; // Return original if no match found
+    }
+}
+
+<style>
+    /* --- INHERITED PALETTE --- */
+    :root {
+        --primary-color: #007bff;
+        --primary-dark: #0056b3;
+        --success-color: #28a745;
+        --danger-color: #dc3545;
+        --warning-color: #ffc107;
+        --text-color: #212529;
+        --border-color: #dee2e6;
+        --card-bg: #ffffff;
+    }
+
+    /* --- PAGE HEADER --- */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    /* --- CARD & TABLE STYLING --- */
+    .review-card {
+        border: none;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+        background: var(--card-bg);
+        overflow: hidden;
+    }
+
+    .review-table {
+        margin-bottom: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .review-table thead th {
+        background-color: #f8f9fa;
+        color: #6c757d;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+        border-bottom: 2px solid var(--border-color);
+        padding: 1rem;
+    }
+
+    .review-table tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 0.9rem;
+        color: var(--text-color);
+    }
+
+    .review-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    /* --- BADGES --- */
+    .status-badge {
+        padding: 0.35em 0.8em;
+        font-size: 0.75rem;
+        font-weight: 600;
+        border-radius: 20px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    .status-pending { background-color: #e9ecef; color: #495057; }
+    .status-review { background-color: #fff3cd; color: #856404; }
+    .status-approved { background-color: #d4edda; color: #155724; }
+    .status-revision { background-color: #f8d7da; color: #721c24; }
+
+    /* --- ACTION BUTTONS --- */
+    .btn-action {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        transition: all 0.2s ease;
+        border: 1px solid transparent;
+        background: transparent;
+    }
+    .btn-approve { color: var(--success-color); }
+    .btn-approve:hover { background-color: #d4edda; border-color: #c3e6cb; }
+    
+    .btn-reject { color: var(--danger-color); }
+    .btn-reject:hover { background-color: #f8d7da; border-color: #f5c6cb; }
+
+    .file-link {
+        text-decoration: none;
+        color: var(--primary-color);
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.4rem 0.8rem;
+        border-radius: 6px;
+        background-color: #f0f7ff;
+        transition: background 0.2s;
+    }
+    .file-link:hover { background-color: #e0efff; }
+
+    /* --- MODAL CUSTOMIZATION --- */
+    .modal-content {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+</style>
+
+<div class="container-fluid p-0">
+    <div class="page-header">
+        <div>
+            <h1 class="h3 mb-1 fw-bold text-dark">Deliverables Review</h1>
+            <p class="text-muted mb-0 small">Review and provide feedback on student submissions.</p>
+        </div>
+        <div>
+            <div class="input-group input-group-sm shadow-sm">
+                <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                <input type="text" class="form-control border-start-0" placeholder="Search deliverables...">
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null) {
+        <div class="alert alert-success alert-dismissible fade show">@TempData["SuccessMessage"]<button class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["ErrorMessage"] != null) {
+        <div class="alert alert-danger alert-dismissible fade show">@TempData["ErrorMessage"]<button class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+
+    <div class="review-card">
+        <div class="table-responsive">
+            <table class="table review-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Project Group</th>
+                        <th>Deliverable</th>
+                        <th>Submission Date</th>
+                        <th>Status</th>
+                        <th>File</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-dark">@item.ProjectGroup?.GroupCode</div>
+                                    <div class="small text-muted">@item.ProjectGroup?.ProjectTitle</div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border me-1">@GetDynamicName(item.StageType)</span>
+                                    
+                                    <span class="fw-bold text-primary">@item.Title</span>
+                                    
+                                    @if (!string.IsNullOrEmpty(item.SupervisorComments))
+                                    {
+                                        <div class="small text-muted mt-1 fst-italic"><i class="fas fa-comment-dots me-1"></i> Feedback sent</div>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-column">
+                                        <span class="fw-bold">@item.SubmissionDate.ToString("MMM dd, yyyy")</span>
+                                        <span class="small text-muted">@item.SubmissionDate.ToString("hh:mm tt")</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if(item.Status == "Approved") {
+                                        <span class="status-badge status-approved"><i class="fas fa-check-circle"></i> Approved</span>
+                                    } else if(item.Status == "Revision Required") {
+                                        <span class="status-badge status-revision"><i class="fas fa-exclamation-circle"></i> Revision</span>
+                                    } else {
+                                        <span class="status-badge status-review"><i class="fas fa-clock"></i> Pending</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if(!string.IsNullOrEmpty(item.FilePath))
+                                    {
+                                        <a asp-action="ViewDocument" asp-route-id="@item.Id" target="_blank" class="file-link">
+                                            <i class="fas fa-file-pdf"></i> View
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">No file</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-2">
+                                        <form asp-action="UpdateDeliverableStatus" method="post" style="display:inline;">
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <input type="hidden" name="status" value="Approved" />
+                                            <button type="submit" class="btn-action btn-approve" title="Approve" onclick="return confirm('Approve this deliverable?');">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                        </form>
+
+                                        <button type="button" class="btn-action btn-reject" title="Request Revision" 
+                                                onclick="openRevisionModal('@item.Id', '@item.Title')">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="fas fa-folder-open fa-2x mb-3 opacity-25"></i>
+                                <p class="mb-0">No deliverables found for your groups.</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="revisionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="UpdateDeliverableStatus" method="post">
+                <input type="hidden" name="id" id="revisionId" />
+                <input type="hidden" name="status" value="Revision Required" />
+                
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold text-danger">
+                        <i class="fas fa-undo me-2"></i> Request Revision
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="text-muted small">
+                        Providing feedback for: <strong id="revisionTitle" class="text-dark"></strong>
+                    </p>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Feedback / Comments</label>
+                        <textarea name="feedback" class="form-control" rows="4" required placeholder="e.g. The UML diagrams in Section 3 are incomplete..."></textarea>
+                    </div>
+                    
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="isUrgent" id="urgentCheck" value="true">
+                        <label class="form-check-label small" for="urgentCheck">
+                            Mark as Urgent (Deadline within 48 hours)
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0 pb-4 pe-4">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger px-4">Send Feedback</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openRevisionModal(id, title) {
+        document.getElementById('revisionId').value = id;
+        document.getElementById('revisionTitle').textContent = title;
+        var modal = new bootstrap.Modal(document.getElementById('revisionModal'));
+        modal.show();
+    }
+</script>

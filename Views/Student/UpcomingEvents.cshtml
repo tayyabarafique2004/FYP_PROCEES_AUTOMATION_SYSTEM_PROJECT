@@ -1,0 +1,129 @@
+@model IEnumerable<FYP_Group_Project.Models.UpcomingEventViewModel>
+@{
+    Layout = "_Layout_Student";
+    ViewData["Title"] = "Upcoming Events";
+    
+    // Separate the lists
+    var defenses = Model.Where(e => e.EventType == "Defense").OrderBy(e => e.StartDate).ToList();
+    var meetings = Model.Where(e => e.EventType == "Meeting").OrderBy(e => e.StartDate).ToList();
+    
+    // Get the very next event for the "Highlight" card
+    var nextEvent = Model.OrderBy(e => e.StartDate).FirstOrDefault(e => e.StartDate >= DateTime.Now) ?? Model.LastOrDefault();
+}
+
+<div class="card shadow mb-5 border-0">
+    <div class="card-header py-3 bg-white border-bottom d-flex align-items-center">
+        <i class="fas fa-shield-alt fa-lg me-2 text-danger"></i>
+        <h6 class="m-0 fw-bold text-primary">Upcoming Defenses</h6>
+    </div>
+    <div class="card-body p-0">
+        @if (defenses.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4 py-3">Defense Title</th>
+                            <th>Schedule (Start - End)</th>
+                            <th>Location</th>
+                            <th class="text-end pe-4">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in defenses)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <span class="fw-bold text-dark">@item.Title</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-column">
+                                        <span class="fw-bold text-primary">
+                                            @item.StartDate.ToString("MMM dd") - @(item.EndDate?.ToString("MMM dd, yyyy"))
+                                        </span>
+                                        <small class="text-muted">
+                                            @item.StartDate.ToString("hh:mm tt") onwards
+                                        </small>
+                                    </div>
+                                </td>
+                                <td class="text-muted">
+                                    <i class="fas fa-map-marker-alt me-1 text-danger"></i> @item.Location
+                                </td>
+                                <td class="text-end pe-4">
+                                    <span class="badge bg-danger">Required</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="p-4 text-center text-muted">
+                <i class="fas fa-calendar-times fa-2x mb-2 opacity-50"></i>
+                <p class="mb-0">No defenses scheduled yet.</p>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card shadow border-0">
+    <div class="card-header py-3 bg-white border-bottom d-flex align-items-center">
+        <i class="fas fa-users text-info me-2"></i>
+        <h6 class="m-0 fw-bold text-primary">Scheduled Meetings</h6>
+    </div>
+    <div class="card-body p-0">
+        @if (meetings.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4 py-3">Meeting Agenda</th>
+                            <th>Date & Time</th>
+                            <th>Location / Link</th>
+                            <th class="text-end pe-4">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in meetings)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-bold text-dark">@item.Title</td>
+                                <td>
+                                    <span class="fw-bold">@item.StartDate.ToString("MMM dd, yyyy")</span>
+                                    <span class="text-muted ms-2">@item.StartDate.ToString("hh:mm tt")</span>
+                                </td>
+                                <td class="text-muted">
+                                    @if(item.Location.Contains("Online") || item.Location.Contains("Teams") || item.Location.Contains("Zoom"))
+                                    {
+                                        <i class="fas fa-video me-1 text-primary"></i> <a href="#" class="text-decoration-none">Join Meeting</a>
+                                    }
+                                    else
+                                    {
+                                        <i class="fas fa-building me-1 text-secondary"></i> @item.Location
+                                    }
+                                </td>
+                                <td class="text-end pe-4">
+                                    @if(item.Status == "Confirmed") {
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success">Confirmed</span>
+                                    } else {
+                                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning">@item.Status</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="p-4 text-center text-muted">
+                <i class="fas fa-mug-hot fa-2x mb-2 opacity-50"></i>
+                <p class="mb-0">No upcoming meetings.</p>
+            </div>
+        }
+    </div>
+</div>

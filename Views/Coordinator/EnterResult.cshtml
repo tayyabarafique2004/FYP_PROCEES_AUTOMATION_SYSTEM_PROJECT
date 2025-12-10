@@ -1,0 +1,146 @@
+@using FYP_Group_Project.Models
+@model IEnumerable<FYP_Group_Project.Models.ProjectGroup>
+
+@{
+    ViewData["Title"] = "Marks Management";
+    Layout = "_Layout_Coordinator";
+    // Retrieve the list of all marks passed from the controller via ViewBag
+    var allMarks = ViewBag.Marks as List<Mark>;
+}
+
+<div class="container-fluid p-0">
+    <h1 class="h3 mb-4 text-gray-800 fw-bold">Marks Management</h1>
+    <p class="text-muted">Enter and lock marks for Initial Defense, Midterm, and Coordinator Evaluation.</p>
+
+    @* Display Success/Error Messages *@
+    @if (TempData["SuccessMessage"] != null) {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null) {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            No approved projects found. Marks can only be entered for projects with "Approved" status.
+        </div>
+    }
+    else
+    {
+        <div class="card shadow border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr class="text-center">
+                                <th class="text-start">Project Details</th>
+                                <th width="20%">Initial Defense <br/><small class="text-muted">(Max 15)</small></th>
+                                <th width="20%">Midterm Defense <br/><small class="text-muted">(Max 15)</small></th>
+                                <th width="20%">Coordinator Eval <br/><small class="text-muted">(Max 10)</small></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var project in Model)
+                            {
+                                // Filter marks for the current project
+                                var initial = allMarks?.FirstOrDefault(m => m.ProjectId == project.Id && m.EvaluationType == "Initial");
+                                var midterm = allMarks?.FirstOrDefault(m => m.ProjectId == project.Id && m.EvaluationType == "Midterm");
+                                var finalCoord = allMarks?.FirstOrDefault(m => m.ProjectId == project.Id && m.EvaluationType == "Final_Coordinator");
+
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold text-primary">@project.GroupCode</div>
+                                        <div class="small fw-bold">@project.ProjectTitle</div>
+                                        <div class="small text-muted">Sup: @(project.Supervisor?.FullName ?? "N/A")</div>
+                                    </td>
+                                    
+                                    <td class="align-middle">
+                                        @if (initial != null)
+                                        {
+                                            <div class="text-center">
+                                                <span class="badge bg-success py-2 px-3 fs-6">@initial.Score</span>
+                                                <div class="small text-muted mt-1"><i class="fas fa-lock"></i> Locked</div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <form asp-action="SaveCoordinatorMarks" method="post" class="d-flex justify-content-center">
+                                                <input type="hidden" name="projectId" value="@project.Id" />
+                                                <input type="hidden" name="phase" value="Initial" />
+                                                <div class="input-group input-group-sm" style="max-width: 120px;">
+                                                    <input type="number" name="score" class="form-control" min="0" max="15" step="0.5" required placeholder="0-15" />
+                                                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i></button>
+                                                </div>
+                                            </form>
+                                        }
+                                    </td>
+
+                                    <td class="align-middle">
+                                        @if (midterm != null)
+                                        {
+                                            <div class="text-center">
+                                                <span class="badge bg-success py-2 px-3 fs-6">@midterm.Score</span>
+                                                <div class="small text-muted mt-1"><i class="fas fa-lock"></i> Locked</div>
+                                            </div>
+                                        }
+                                        else if (initial == null)
+                                        {
+                                            <div class="text-center text-muted fst-italic small">
+                                                <i class="fas fa-exclamation-circle"></i> Requires Initial
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <form asp-action="SaveCoordinatorMarks" method="post" class="d-flex justify-content-center">
+                                                <input type="hidden" name="projectId" value="@project.Id" />
+                                                <input type="hidden" name="phase" value="Midterm" />
+                                                <div class="input-group input-group-sm" style="max-width: 120px;">
+                                                    <input type="number" name="score" class="form-control" min="0" max="15" step="0.5" required placeholder="0-15" />
+                                                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i></button>
+                                                </div>
+                                            </form>
+                                        }
+                                    </td>
+
+                                    <td class="align-middle">
+                                        @if (finalCoord != null)
+                                        {
+                                            <div class="text-center">
+                                                <span class="badge bg-success py-2 px-3 fs-6">@finalCoord.Score</span>
+                                                <div class="small text-muted mt-1"><i class="fas fa-lock"></i> Locked</div>
+                                            </div>
+                                        }
+                                        else if (midterm == null)
+                                        {
+                                            <div class="text-center text-muted fst-italic small">
+                                                <i class="fas fa-exclamation-circle"></i> Requires Midterm
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <form asp-action="SaveCoordinatorMarks" method="post" class="d-flex justify-content-center">
+                                                <input type="hidden" name="projectId" value="@project.Id" />
+                                                <input type="hidden" name="phase" value="Final_Coordinator" />
+                                                <div class="input-group input-group-sm" style="max-width: 120px;">
+                                                    <input type="number" name="score" class="form-control" min="0" max="10" step="0.5" required placeholder="0-10" />
+                                                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i></button>
+                                                </div>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>

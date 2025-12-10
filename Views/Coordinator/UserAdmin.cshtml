@@ -1,0 +1,232 @@
+@using FYP_Group_Project.Controllers
+@model UserAdminViewModel
+
+@{
+    ViewData["Title"] = "User Admin";
+    Layout = "_Layout_Coordinator";
+}
+
+<div class="dashboard-content"> 
+
+    <style>
+        .form-card { border: none; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); background-color: #fff; margin-bottom: 2rem; }
+        .card-header-custom { background: linear-gradient(135deg, #4e73df 0%, #224abe 100%); color: white; border-radius: 12px 12px 0 0 !important; padding: 1.5rem; }
+        .form-label { font-weight: 600; color: #4a5568; margin-bottom: 0.5rem; }
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th, .data-table td { padding: 16px 15px; border-bottom: 1px solid #f0f0f0; }
+        .status-badge { padding: 6px 14px; border-radius: 20px; font-weight: 500; }
+        .assignment-badge { padding: 6px 14px; border-radius: 20px; font-weight: 600; min-width: 40px; text-align: center; display: inline-block; }
+    </style>
+    
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row justify-content-center pt-4">
+        <div class="col-lg-10 col-xl-9">
+            
+            <div class="card form-card mb-5">
+                <div class="card-header-custom">
+                    <h4 class="mb-1"><i class="fas fa-users me-2"></i> @ViewData["Title"]</h4>
+                    <small class="text-white-50">Create new evaluator accounts and manage existing ones</small>
+                </div>
+                
+                <div class="card-body p-4 p-md-5">
+                    <h5 class="text-center mb-4" style="font-weight: 600; color: #333;">Create New Evaluator Account</h5>
+                    
+                    <form asp-controller="Coordinator" asp-action="CreateEvaluator" method="post">
+                        @Html.AntiForgeryToken()
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">Full Name</label>
+                                <input type="text" class="form-control form-control-lg" name="fullName" placeholder="Dr. Ayesha Khan" required>
+                            </div>
+                        </div>
+
+                        <div class="row mb-5">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Evaluator Type</label>
+                                <select name="evaluatorType" class="form-select form-select-lg" required>
+                                    <option value="" selected disabled>Select Type...</option>
+                                    <option value="Internal">Internal Evaluator (Faculty Member)</option>
+                                    <option value="External">External Evaluator (Industry Expert)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Username (Login ID)</label>
+                                <input type="text" class="form-control form-control-lg" name="username" placeholder="eval_ayesha" required>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                             <label class="form-label fw-bold">Password</label>
+                             <input type="text" class="form-control form-control-lg" name="password" placeholder="Enter strong password" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 btn-lg shadow-sm" style="font-weight: 600; background: linear-gradient(45deg, #4e73df, #224abe); border: none;">
+                            <i class="fas fa-user-plus me-2"></i> Create Evaluator Account
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="card form-card mt-5">
+                <div class="card-header bg-light border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 text-dark fw-bold">
+                            <i class="fas fa-list-alt me-2 text-secondary"></i> Registered Evaluators
+                        </h5>
+                        <span class="text-muted">
+                            Showing @Model.Evaluators.Count evaluator(s)
+                        </span>
+                    </div>
+                </div>
+
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="data-table"> 
+                            <thead>
+                                <tr>
+                                    <th>Name / Username</th>
+                                    <th>Type</th>
+                                    <th>Assigned Groups</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!Model.Evaluators.Any())
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center py-5 text-muted">
+                                            <i class="fas fa-users-slash fa-2x mb-3"></i><br>
+                                            No evaluators created yet. Use the form above to create your first evaluator.
+                                        </td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    @foreach (var item in Model.Evaluators)
+                                    {
+                                        var user = item.User;
+                                        <tr>
+                                            <td>
+                                                <div class="fw-bold text-primary">@user.FullName</div>
+                                                <small class="text-muted">@user.UserName</small>
+                                            </td>
+                                            <td>
+                                                @if (user.EvaluatorType == "Internal")
+                                                {
+                                                    <span class="status-badge" style="background: #d4edda; color: #155724;">
+                                                        <i class="fas fa-university me-1"></i> Internal
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="status-badge" style="background: #e6f7ff; color: #106f9d;">
+                                                        <i class="fas fa-industry me-1"></i> External
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (item.AssignedGroupCount > 0)
+                                                {
+                                                    <span class="assignment-badge bg-warning text-dark" title="Number of assigned project groups">
+                                                        <i class="fas fa-project-diagram me-1"></i> @item.AssignedGroupCount
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="assignment-badge bg-light text-muted" title="No project groups assigned">
+                                                        <i class="fas fa-times-circle me-1"></i> 0
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (user.IsActive)
+                                                {
+                                                    <span class="badge bg-success py-2 px-3">
+                                                        <i class="fas fa-check-circle me-1"></i> Active
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-danger py-2 px-3">
+                                                        <i class="fas fa-ban me-1"></i> Disabled
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <form asp-controller="Coordinator" asp-action="ToggleUserStatus" method="post" style="display:inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@user.Id" />
+                                                    @if (user.IsActive)
+                                                    {
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Disable this evaluator's access">
+                                                            <i class="fas fa-user-slash"></i> Disable
+                                                        </button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Enable this evaluator's access">
+                                                            <i class="fas fa-check-circle"></i> Enable
+                                                        </button>
+                                                    }
+                                                </form>
+                                                <a href="@Url.Action("AssignGroups", "Coordinator")" class="btn btn-sm btn-outline-primary ms-1" title="Assign groups to this evaluator">
+                                                    <i class="fas fa-tasks"></i> Assign
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                @if (Model.Evaluators.Any())
+                {
+                    <div class="card-footer bg-white border-0 py-3">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle me-1"></i> 
+                                    Internal evaluators can evaluate all phases. External evaluators only evaluate final defense.
+                                </small>
+                            </div>
+                            <div class="col-md-6 text-end">
+                                @{
+                                    int totalAssignments = 0;
+                                    foreach (var evaluator in Model.Evaluators)
+                                    {
+                                        totalAssignments += evaluator.AssignedGroupCount;
+                                    }
+                                }
+                                <small class="text-muted">
+                                    <i class="fas fa-chart-bar me-1"></i> 
+                                    Total assignments: @totalAssignments
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+        </div>
+    </div>
+</div>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - FYP Student Portal</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="~/css/student.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <i class="fas fa-user-graduate"></i> Student Portal
+            </div>
+            <button class="close-btn d-md-none">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li>
+                <a asp-controller="Student" asp-action="Dashboard" 
+                   class="@(ViewContext.RouteData.Values["Action"]?.ToString() == "Dashboard" ? "active" : "")">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+            </li>
+            
+            <li>
+                <a asp-controller="Student" asp-action="Supervisor"
+                   class="@(ViewContext.RouteData.Values["Action"]?.ToString() == "Supervisor" ? "active" : "")">
+                    <i class="fas fa-user-tie"></i> Apply for Supervisor
+                </a>
+            </li>
+            
+            <li>
+                <a asp-controller="Student" asp-action="Result"
+                   class="@(ViewContext.RouteData.Values["Action"]?.ToString() == "Result" ? "active" : "")">
+                    <i class="fas fa-poll-h"></i> Check Result
+                </a>
+            </li>
+         
+            <li>
+                <a asp-controller="Student" asp-action="UpcomingEvents"
+                   class="@(ViewContext.RouteData.Values["Action"]?.ToString() == "UpcomingEvents" ? "active" : "")">
+                    <i class="fas fa-calendar-alt"></i> Upcoming Events
+                </a>
+            </li>
+            
+            <li>
+                <a href="#" class="@(ViewContext.RouteData.Values["Action"]?.ToString() == "Deliverables" ? "active" : "")">
+                    <i class="fas fa-file-upload"></i> My Deliverables
+                </a>
+            </li>
+        </ul>
+        
+        <div class="sidebar-logout">
+        <form id="logoutForm" asp-controller="Account" asp-action="Logout" method="post" style="display:inline;">
+            <button type="submit" class="logout-btn" style="background:none; border:none; color:inherit; width:100%; text-align:left; padding: 0;">
+                <span style="display: block; padding: 10px 20px; color: #fff; background: rgba(255,255,255,0.1); border-radius: 5px; text-align: center;">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </span>
+            </button>
+        </form>
+        </div>
+    </div>
+    
+    <div class="sidebar-overlay"></div>
+    
+    <div class="main-content" id="mainContent">
+        <div class="top-header">
+            <div class="header-left">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h1>@ViewData["Title"]</h1>
+            </div>
+            
+            <div class="header-right">
+                <div class="user-info">
+                    <div class="user-text">
+                        <span class="greeting">Welcome back,</span>
+                        <span class="user-name">@User.Identity?.Name</span>
+                    </div>
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <main class="dashboard-content">
+            @RenderBody()
+        </main>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Get elements
+            var hamburger = document.querySelector(".fa-bars");
+            var close = document.querySelector(".close-btn");
+            var sidebar = document.getElementById('sidebar');
+            var overlay = document.querySelector('.sidebar-overlay');
+
+            // Toggle sidebar when hamburger is clicked
+            if (hamburger) {
+                hamburger.addEventListener('click', function() {
+                    document.querySelector("body").classList.toggle("active");
+                    sidebar.classList.toggle("show");
+                });
+            }
+            
+            // Toggle sidebar when close button is clicked
+            if (close) {
+                close.addEventListener('click', function() {
+                    document.querySelector("body").classList.remove("active");
+                    sidebar.classList.remove("show");
+                });
+            }
+            
+            // Close sidebar when clicking on overlay
+            if (overlay) {
+                overlay.addEventListener('click', function() {
+                    document.querySelector("body").classList.remove("active");
+                    sidebar.classList.remove("show");
+                });
+            }
+            
+            // Close sidebar when clicking outside on mobile
+            document.addEventListener('click', function(event) {
+                if (window.innerWidth < 768 && 
+                    !sidebar.contains(event.target) && 
+                    event.target !== hamburger &&
+                    document.querySelector("body").classList.contains("active")) {
+                    document.querySelector("body").classList.remove("active");
+                    sidebar.classList.remove("show");
+                }
+            });
+            
+            // Auto-close sidebar on window resize to desktop
+            window.addEventListener('resize', function() {
+                if (window.innerWidth >= 768) {
+                    document.querySelector("body").classList.remove("active");
+                    sidebar.classList.remove("show");
+                }
+            });
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - HOD Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="~/css/coordinator.css" asp-append-version="true" /> </head>
+<body>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <i class="fas fa-university"></i> FYP HOD
+            </div>
+            <button class="close-btn d-md-none"><i class="fas fa-times"></i></button>
+        </div>
+        
+       <ul class="sidebar-menu">
+            <li>
+                <a asp-controller="HOD" asp-action="Dashboard" 
+                   class="@((ViewContext.RouteData.Values["Action"]?.ToString() ?? "") == "Dashboard" ? "active" : "")">
+                    <i class="fas fa-check-double"></i> Approvals
+                </a>
+            </li>
+        </ul>
+        
+        <div class="sidebar-logout">
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button type="submit" class="logout-btn" style="background:none; border:none; width:100%; text-align:left; cursor:pointer; color: inherit;">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <div class="sidebar-overlay"></div>
+    
+    <div class="main-content" id="mainContent">
+        <div class="top-header">
+            <div class="header-left">
+                <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+                <h1>@ViewData["Title"]</h1>
+            </div>
+            <div class="header-right">
+                <div class="user-info">
+                    <div class="user-text">
+                        <span class="greeting">Welcome,</span>
+                        <span class="user-name">Head of Department</span>
+                    </div>
+                    <div class="user-avatar"><i class="fas fa-user-tie"></i></div>
+                </div>
+            </div>
+        </div>
+        
+        <main class="dashboard-content">
+            @RenderBody()
+        </main>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js"></script>
+</body>
+</html>

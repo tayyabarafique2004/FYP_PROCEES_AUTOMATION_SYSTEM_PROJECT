@@ -1,0 +1,91 @@
+@using FYP_Group_Project.Models
+@model IEnumerable<FYP_Group_Project.Models.ProjectGroup>
+
+@{
+    ViewData["Title"] = "Enter Final Marks";
+    Layout = "_Layout_Supervisor";
+    var allMarks = ViewBag.Marks as List<Mark>;
+}
+
+<div class="container-fluid p-0">
+    <h1 class="h3 mb-4 text-gray-800 fw-bold">Final Evaluation</h1>
+    <p class="text-muted">Enter marks (out of 30) for your supervised projects. <br>
+    <small class="text-danger">* Allowed only after Initial, Midterm, Internal, and External evaluations are complete.</small></p>
+
+    @if (TempData["SuccessMessage"] != null) {
+        <div class="alert alert-success alert-dismissible fade show">@TempData["SuccessMessage"]<button class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["ErrorMessage"] != null) {
+        <div class="alert alert-danger alert-dismissible fade show">@TempData["ErrorMessage"]<button class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+
+    <div class="card shadow border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Project Group</th>
+                            <th>Current Status</th>
+                            <th width="25%">Supervisor Mark (30)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var project in Model)
+                        {
+                            var pMarks = allMarks?.Where(m => m.ProjectId == project.Id).ToList() ?? new List<Mark>();
+                            
+                            bool hasInitial = pMarks.Any(m => m.EvaluationType == "Initial");
+                            bool hasMidterm = pMarks.Any(m => m.EvaluationType == "Midterm");
+                            bool hasInternal = pMarks.Any(m => m.EvaluationType == "Final_Internal");
+                            bool hasExternal = pMarks.Any(m => m.EvaluationType == "Final_External");
+                            
+                            var myMark = pMarks.FirstOrDefault(m => m.EvaluationType == "Final_Supervisor");
+                            bool canGrade = hasInitial && hasMidterm && hasInternal && hasExternal;
+
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-primary">@project.GroupCode</div>
+                                    <div class="small fw-bold">@project.ProjectTitle</div>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <span class="badge @(hasInitial ? "bg-success" : "bg-secondary")">Initial</span>
+                                        <span class="badge @(hasMidterm ? "bg-success" : "bg-secondary")">Midterm</span>
+                                        <span class="badge @(hasInternal ? "bg-success" : "bg-secondary")">Internal</span>
+                                        <span class="badge @(hasExternal ? "bg-success" : "bg-secondary")">External</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (myMark != null)
+                                    {
+                                        <div class="text-center">
+                                            <span class="badge bg-primary py-2 px-4 fs-6">@myMark.Score / 30</span>
+                                            <div class="small text-muted mt-1"><i class="fas fa-lock"></i> Locked</div>
+                                        </div>
+                                    }
+                                    else if (canGrade)
+                                    {
+                                        <form asp-action="SaveSupervisorMarks" method="post" class="d-flex justify-content-center">
+                                            <input type="hidden" name="projectId" value="@project.Id" />
+                                            <div class="input-group input-group-sm">
+                                                <input type="number" name="score" class="form-control" min="0" max="30" step="0.5" required placeholder="0-30" />
+                                                <button type="submit" class="btn btn-success fw-bold">Save</button>
+                                            </div>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <div class="alert alert-warning py-1 px-2 mb-0 small text-center">
+                                            <i class="fas fa-clock me-1"></i> Awaiting other evaluations
+                                        </div>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,121 @@
+@using FYP_Group_Project.Controllers
+@model IEnumerable<FYP_Group_Project.Controllers.FinalGradeViewModel>
+
+@{
+    ViewData["Title"] = "Final Results";
+    Layout = "_Layout_Coordinator";
+}
+
+<div class="container-fluid p-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 text-gray-800 fw-bold mb-1">Final Results Sheet</h1>
+            <p class="text-muted mb-0">Consolidated marks for all evaluation phases.</p>
+        </div>
+        <form asp-action="ExportGrades" method="post">
+            <button type="submit" class="btn btn-success shadow-sm">
+                <i class="fas fa-file-excel me-2"></i>Download Excel (CSV)
+            </button>
+        </form>
+    </div>
+
+    <div class="card shadow-sm mb-4 border-0">
+        <div class="card-body">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-0"><i class="fas fa-search text-muted"></i></span>
+                <input type="text" id="searchInput" class="form-control border-0 bg-light" placeholder="Search by Group Code or Project Title..." onkeyup="filterTable()">
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="resultsTable">
+                    <thead class="bg-dark text-white">
+                        <tr>
+                            <th>Group</th>
+                            <th class="text-center" title="Initial Defense">Init<br><small>(15)</small></th>
+                            <th class="text-center" title="Midterm Defense">Mid<br><small>(15)</small></th>
+                            <th class="text-center" title="Final Internal">Int<br><small>(15)</small></th>
+                            <th class="text-center" title="Final External">Ext<br><small>(15)</small></th>
+                            <th class="text-center" title="Final Supervisor">Sup<br><small>(30)</small></th>
+                            <th class="text-center" title="Final Coordinator">Coord<br><small>(10)</small></th>
+                            <th class="text-center bg-primary text-white">Total<br><small>(100)</small></th>
+                            <th class="text-center">Grade</th>
+                            <th class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-dark">@item.GroupCode</div>
+                                    <div class="small text-muted text-truncate" style="max-width: 200px;">@item.ProjectTitle</div>
+                                </td>
+                                <td class="text-center">@item.Initial</td>
+                                <td class="text-center">@item.Midterm</td>
+                                <td class="text-center">@item.Internal</td>
+                                <td class="text-center">@item.External</td>
+                                <td class="text-center">@item.Supervisor</td>
+                                <td class="text-center">@item.Coordinator</td>
+                                <td class="text-center fw-bold text-primary fs-5">@item.TotalScore</td>
+                                <td class="text-center">
+                                    <span class="badge @(item.TotalScore >= 50 ? "bg-success" : "bg-danger")">
+                                        @item.Grade
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    @if (item.Status == "Approved")
+                                    {
+                                        <form asp-action="SubmitToHOD" method="post">
+                                            <input type="hidden" name="projectId" value="@item.ProjectId" />
+                                            <button type="submit" class="btn btn-primary btn-sm" onclick="return confirm('Are you sure you want to send this result to the HOD? This cannot be undone.');">
+                                                <i class="fas fa-paper-plane me-1"></i> Send to HOD
+                                            </button>
+                                        </form>
+                                    }
+                                    else if (item.Status == "SubmittedToHOD")
+                                    {
+                                        <span class="badge bg-warning text-dark"><i class="fas fa-hourglass-half me-1"></i> Pending HOD</span>
+                                    }
+                                    else if (item.Status == "SentToExamCentre")
+                                    {
+                                        <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i> Finalized</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">@item.Status</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function filterTable() {
+        var input, filter, table, tr, td, i, txtValue;
+        input = document.getElementById("searchInput");
+        filter = input.value.toUpperCase();
+        table = document.getElementById("resultsTable");
+        tr = table.getElementsByTagName("tr");
+
+        for (i = 1; i < tr.length; i++) {
+            td = tr[i].getElementsByTagName("td")[0]; // Filter based on the first column (Group Code/Title)
+            if (td) {
+                txtValue = td.textContent || td.innerText;
+                if (txtValue.toUpperCase().indexOf(filter) > -1) {
+                    tr[i].style.display = "";
+                } else {
+                    tr[i].style.display = "none";
+                }
+            }
+        }
+    }
+</script>

@@ -1,0 +1,148 @@
+@model IEnumerable<FYP_Group_Project.Models.Meeting>
+
+@{
+    ViewData["Title"] = "Schedule Meetings";
+    Layout = "_Layout_Supervisor";
+    // FIX 1: Match the ViewBag key used in the Controller (ViewBag.Groups)
+    var activeGroups = ViewBag.Groups as IEnumerable<FYP_Group_Project.Models.ProjectGroup>;
+}
+
+<style>
+    :root { --primary-color: #007bff; --primary-dark: #0056b3; --card-bg: #ffffff; --text-color: #212529; --border-color: #dee2e6; }
+    .highlight-card { background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%); color: white; border-radius: 8px; padding: 2rem; box-shadow: 0 4px 15px rgba(0, 123, 255, 0.2); margin-bottom: 2rem; position: relative; overflow: hidden; }
+    .highlight-card::after { content: '\f073'; font-family: "Font Awesome 6 Free"; font-weight: 900; position: absolute; right: -20px; bottom: -20px; font-size: 10rem; opacity: 0.1; color: white; }
+    .meeting-table-card { border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+    .meeting-table thead th { background-color: #f1f3f9; color: #6c757d; font-weight: 700; text-transform: uppercase; font-size: 0.75rem; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-color); }
+    .meeting-table td { padding: 1rem 1.5rem; vertical-align: middle; border-bottom: 1px solid var(--border-color); }
+    .date-box { background-color: #e9ecef; border-radius: 6px; padding: 6px 12px; text-align: center; min-width: 60px; border: 1px solid #dee2e6; }
+    .date-box .month { font-size: 0.7rem; font-weight: 700; color: var(--primary-color); text-transform: uppercase; display: block; }
+    .date-box .day { font-size: 1.2rem; font-weight: 800; color: var(--text-color); line-height: 1; }
+    .btn-primary-custom { background-color: var(--primary-color); border: none; color: white; padding: 0.6rem 1.5rem; border-radius: 6px; font-weight: 600; transition: all 0.2s; }
+    .btn-primary-custom:hover { background-color: var(--primary-dark); color: white; transform: translateY(-1px); }
+    .btn-icon { color: #6c757d; cursor: pointer; transition: 0.2s; margin-left: 8px; background:none; border:none; }
+    .btn-icon:hover { color: var(--primary-color); }
+    .btn-icon.delete:hover { color: #dc3545; }
+</style>
+
+<div class="container-fluid pt-4">
+
+    @if (TempData["SuccessMessage"] != null) {
+        <div class="alert alert-success alert-dismissible fade show">@TempData["SuccessMessage"] <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["ErrorMessage"] != null) {
+        <div class="alert alert-danger alert-dismissible fade show">@TempData["ErrorMessage"] <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1" style="color: var(--text-color);">Schedule Meetings</h3>
+            <p class="text-muted small mb-0">Coordinate guidance sessions with your groups</p>
+        </div>
+        <button type="button" class="btn btn-primary-custom shadow-sm" data-bs-toggle="modal" data-bs-target="#scheduleModal">
+            <i class="fas fa-plus me-2"></i> Schedule New
+        </button>
+    </div>
+
+    <div class="meeting-table-card">
+        <div class="table-responsive">
+            <table class="meeting-table table mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Date</th>
+                        <th>Time</th>
+                        <th>Group / Agenda</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var meeting in Model)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="date-box">
+                                        <span class="month">@meeting.MeetingDate.ToString("MMM")</span>
+                                        <span class="day">@meeting.MeetingDate.ToString("dd")</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="fw-bold text-dark">@meeting.MeetingDate.ToString("hh:mm")</span>
+                                    <small class="d-block text-muted">@meeting.MeetingDate.ToString("tt")</small>
+                                </td>
+                                <td>
+                                    <div class="fw-bold" style="color: var(--primary-color);">@meeting.ProjectGroup?.GroupCode</div>
+                                    <small class="text-muted">@meeting.Title</small>
+                                </td>
+                                <td>
+                                    <span class="text-muted"><i class="fas fa-map-pin me-1 small"></i> @(meeting.Location ?? "N/A")</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-10">Scheduled</span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <form asp-action="DeleteMeeting" method="post" onsubmit="return confirm('Cancel this meeting?');">
+                                        <input type="hidden" name="meetingId" value="@meeting.Id" />
+                                        <button type="submit" class="btn-icon delete" title="Cancel"><i class="fas fa-trash-alt"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr><td colspan="6" class="text-center py-5 text-muted">No meetings scheduled.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="scheduleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light border-bottom-0">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-calendar-plus me-2 text-primary"></i> Schedule New Meeting
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form asp-controller="Supervisor" asp-action="ScheduleMeetings" method="post">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Student Group</label>
+                        <select name="groupId" class="form-select" required>
+                            <option value="" selected disabled>Select a group...</option>
+                            @if (activeGroups != null)
+                            {
+                                foreach(var g in activeGroups)
+                                {
+                                    <option value="@g.Id">@g.GroupCode - @g.ProjectTitle</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Agenda / Title</label>
+                        <input type="text" name="title" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Date & Time</label>
+                        <input type="datetime-local" name="meetingDate" class="form-control" required min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")">
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Location</label>
+                        <input type="text" name="location" class="form-control" placeholder="e.g. Room 304 or Zoom">
+                    </div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary-custom px-4">Confirm</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

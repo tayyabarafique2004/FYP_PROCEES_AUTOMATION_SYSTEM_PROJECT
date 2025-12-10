@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - FYP Management</title>
+    <link rel="stylesheet" href="~/css/coordinator.css" /> 
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+</head>
+<body>
+
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">FYP Portal</div>
+            <button class="close-btn" onclick="toggleSidebar()"><i class="fas fa-times"></i></button>
+        </div>
+
+        <ul class="sidebar-menu">
+            <li>
+                <a href="@Url.Action("Dashboard")" class="@((ViewContext.RouteData.Values["Action"]?.ToString() ?? "") == "Dashboard" ? "active" : "")">
+                    <i class="fas fa-home"></i> <span>Dashboard</span>
+                </a>
+            </li>
+
+            <li>
+                <a href="@Url.Action("History")" class="@((ViewContext.RouteData.Values["Action"]?.ToString() ?? "") == "History" ? "active" : "")">
+                    <i class="fas fa-history"></i> <span>Previous History</span>
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-logout">
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="logout-btn" style="width: 100%; text-align: left; background: none; border: none; display: flex; align-items: center; color: inherit; padding: 15px 25px; cursor: pointer;">
+                    <i class="fas fa-sign-out-alt" style="margin-right: 10px;"></i> <span>Logout</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <header class="top-header">
+            <div class="header-left">
+                <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+                <h1>@ViewData["Title"]</h1>
+            </div>
+            <div class="user-info">
+                <div class="user-text">
+                    <span class="greeting">Welcome,</span>
+                    <span class="user-name">Evaluator</span>
+                </div>
+                <div class="user-avatar"><i class="fas fa-user"></i></div>
+            </div>
+        </header>
+
+        <div class="container-fluid p-0">
+            @RenderBody()
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.body.classList.toggle('active');
+        }
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

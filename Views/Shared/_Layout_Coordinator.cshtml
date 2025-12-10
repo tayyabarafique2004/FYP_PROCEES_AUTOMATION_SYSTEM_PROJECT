@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - FYP Manager</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="~/css/coordinator.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <i class="fas fa-tasks"></i> FYP Manager
+            </div>
+            <button class="close-btn d-md-none" type="button">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li><a asp-controller="Coordinator" asp-action="Dashboard" class="sidebar-link" data-page="Dashboard">
+                <i class="fas fa-home"></i> Dashboard
+            </a></li>
+            
+            <li><a asp-controller="Coordinator" asp-action="UserAdmin" class="sidebar-link" data-page="UserAdmin">
+                <i class="fas fa-users"></i> User Admin
+            </a></li>
+
+            <li><a asp-controller="Coordinator" asp-action="AssignGroups" class="sidebar-link" data-page="AssignGroups">
+                <i class="fas fa-user-friends"></i> Assign Groups
+            </a></li>
+            
+            <li><a asp-controller="Coordinator" asp-action="ManageTemplates" class="sidebar-link" data-page="ManageTemplates">
+                <i class="fas fa-file-alt"></i> Manage Templates
+            </a></li>
+         
+            <li><a asp-controller="Coordinator" asp-action="ScheduleDefense" class="sidebar-link" data-page="ScheduleDefense">
+                <i class="fas fa-calendar-check"></i> Schedule Defense
+            </a></li>
+            
+            <li><a asp-controller="Coordinator" asp-action="EnterResult" class="sidebar-link" data-page="EnterResult">
+                <i class="fas fa-edit"></i> Enter Marks
+            </a></li>
+
+            <li><a asp-controller="Coordinator" asp-action="FinalResults" class="sidebar-link" data-page="FinalResults">
+                <i class="fas fa-poll"></i> Final Results
+            </a></li>
+        </ul>
+        
+
+        <div class="sidebar-logout">
+            <form asp-controller="Account" asp-action="Logout" method="post" id="logoutForm">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </form>
+        </div>
+    </div>
+    <div class="sidebar-overlay"></div>
+    
+    <div class="main-content" id="mainContent">
+        <div class="top-header">
+            <div class="header-left">
+                <button class="menu-toggle" id="menuToggle" type="button">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h1 id="pageTitle">@ViewData["Title"]</h1>
+            </div>
+            
+            <div class="header-right">
+                <div class="user-info">
+                    <div class="user-text">
+                        <span class="greeting">👤 Logged in as:</span>
+                        <span class="user-name">Coordinator</span>
+                    </div>
+                    <div class="user-avatar">
+                        <i class="fas fa-user-tie"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <main class="dashboard-content">
+            @RenderBody()
+        </main>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Get elements
+            var menuToggle = document.getElementById('menuToggle');
+            var closeBtn = document.querySelector(".close-btn");
+            var sidebar = document.getElementById('sidebar');
+            var overlay = document.querySelector('.sidebar-overlay');
+            var logoutBtn = document.querySelector('.logout-btn');
+            var logoutForm = document.getElementById('logoutForm');
+            
+            // Toggle sidebar when hamburger is clicked
+            if (menuToggle) {
+                menuToggle.addEventListener('click', function() {
+                    document.body.classList.toggle("active");
+                    sidebar.classList.toggle("show");
+                });
+            }
+            
+            // Toggle sidebar when close button is clicked
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function() {
+                    document.body.classList.toggle("active");
+                    sidebar.classList.toggle("show");
+                });
+            }
+            
+            // Close sidebar when clicking on overlay
+            if (overlay) {
+                overlay.addEventListener('click', function() {
+                    document.body.classList.remove("active");
+                    sidebar.classList.remove("show");
+                });
+            }
+            
+            // Close sidebar when clicking outside on mobile
+            document.addEventListener('click', function(event) {
+                if (window.innerWidth < 768 && 
+                    !sidebar.contains(event.target) && 
+                    event.target !== menuToggle &&
+                    document.body.classList.contains("active")) {
+                    document.body.classList.remove("active");
+                    sidebar.classList.remove("show");
+                }
+            });
+            
+            // Auto-close sidebar on window resize to desktop
+            window.addEventListener('resize', function() {
+                if (window.innerWidth >= 768) {
+                    document.body.classList.remove("active");
+                    sidebar.classList.remove("show");
+                }
+            });
+            
+            // Handle logout button click (prevent default and submit form)
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    if (logoutForm) {
+                        logoutForm.submit();
+                    }
+                });
+            }
+            
+            // Set active sidebar item based on current page
+            function setActiveSidebarItem() {
+                // Get all sidebar links
+                var sidebarLinks = document.querySelectorAll('.sidebar-link');
+                var currentPath = window.location.pathname.toLowerCase();
+                
+                sidebarLinks.forEach(function(link) {
+                    // Remove active class from all links
+                    link.classList.remove('active');
+                    
+                    // Get the controller/action from the link's href or data-page attribute
+                    var linkHref = link.getAttribute('href').toLowerCase();
+                    
+                    // Check if current path contains the link's href
+                    if (currentPath.includes(linkHref) || 
+                        (link.getAttribute('data-page') && 
+                         currentPath.includes(link.getAttribute('data-page').toLowerCase()))) {
+                        link.classList.add('active');
+                    }
+                });
+                
+                // Fallback: If no link is active, default to Dashboard
+                var activeLinks = document.querySelectorAll('.sidebar-link.active');
+                if (activeLinks.length === 0 && sidebarLinks.length > 0) {
+                    // You can modify this logic based on your URL structure
+                    // For example, default to Dashboard if on coordinator root
+                    if (currentPath.includes('coordinator')) {
+                        sidebarLinks[0].classList.add('active');
+                    }
+                }
+            }
+            
+            // Initialize active sidebar item
+            setActiveSidebarItem();
+        });
+    </script>
+    
+    @RenderSection("Scripts", required: false)
+</body>
+</html>
